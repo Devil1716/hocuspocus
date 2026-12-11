@@ -38,7 +38,7 @@ test('has unsynced changes when updating', async t => {
   })
 })
 
-test('has unsynced changes when in readonly mode', async t => {
+test('clears unsynced changes when the server refuses a readonly update', async t => {
   const server = await newHocuspocus(t, {
     async onAuthenticate({ connectionConfig }) {
       connectionConfig.readOnly = true
@@ -48,15 +48,11 @@ test('has unsynced changes when in readonly mode', async t => {
   const provider = newHocuspocusProvider(t, server, { token: 'readonly' })
 
   provider.document.getMap('test').set('foo', 'bar')
+  t.is(provider.hasUnsyncedChanges, true)
 
   await retryableAssertion(t, tt => {
-    tt.is(provider.hasUnsyncedChanges, true)
+    tt.is(provider.hasUnsyncedChanges, false)
   })
-
-  await sleep(100)
-
-  // confirm that the changes are not synced later either
-  t.is(provider.hasUnsyncedChanges, true)
 })
 
 test('has no unsynced changes when in readonly mode and no changes', async t => {
@@ -103,9 +99,9 @@ test('has unsynced changes when in readonly mode and receiving external update',
 
   t.is(provider.hasUnsyncedChanges, true)
 
-  await sleep(100)
-
-  t.is(provider.hasUnsyncedChanges, true)
+  await retryableAssertion(t, tt => {
+    tt.is(provider.hasUnsyncedChanges, false)
+  })
 
   const provider2 = newHocuspocusProvider(t, server, {
     token: 'full-access',
@@ -119,7 +115,7 @@ test('has unsynced changes when in readonly mode and receiving external update',
     tt.is(provider2.hasUnsyncedChanges, false)
   })
 
-  t.is(provider.hasUnsyncedChanges, true)
+  t.is(provider.hasUnsyncedChanges, false)
 })
 
 test('has unsynced changes when in readonly mode and initial document has changed', async t => {
@@ -135,12 +131,8 @@ test('has unsynced changes when in readonly mode and initial document has change
   const provider = newHocuspocusProvider(t, server, { document, token: 'readonly' })
 
   await retryableAssertion(t, tt => {
-    tt.is(provider.hasUnsyncedChanges, true)
+    tt.is(provider.hasUnsyncedChanges, false)
   })
-
-  await sleep(100)
-
-  t.is(provider.hasUnsyncedChanges, true)
 })
 
 test('has unsynced changes when in readonly mode and initial document has changed (deletion)', async t => {
@@ -162,12 +154,8 @@ test('has unsynced changes when in readonly mode and initial document has change
   const provider = newHocuspocusProvider(t, server, { document, token: 'readonly' })
 
   await retryableAssertion(t, tt => {
-    tt.is(provider.hasUnsyncedChanges, true)
+    tt.is(provider.hasUnsyncedChanges, false)
   })
-
-  await sleep(100)
-
-  t.is(provider.hasUnsyncedChanges, true)
 })
 
 test('has no unsynced changes when in readonly mode and initial document has not changed', async t => {

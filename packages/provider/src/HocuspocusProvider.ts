@@ -338,6 +338,10 @@ export class HocuspocusProvider extends EventEmitter {
 		this.emit("unsyncedChanges", { number: this.unsyncedChanges });
 	}
 
+	notifyUpdateRefused() {
+		this.emit("updateRefused", {});
+	}
+
 	forceSync() {
 		this.resetUnsyncedChanges();
 
