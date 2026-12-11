@@ -92,9 +92,10 @@ export class MessageReceiver {
 	}
 
 	applySyncStatusMessage(provider: HocuspocusProvider, applied: boolean) {
-		if (applied) {
-			provider.decrementUnsyncedChanges();
+		if (!applied) {
+			provider.notifyUpdateRefused();
 		}
+		provider.decrementUnsyncedChanges();
 	}
 
 	private applyAwarenessMessage(provider: HocuspocusProvider) {
