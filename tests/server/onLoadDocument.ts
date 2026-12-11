@@ -394,7 +394,9 @@ test("disconnects all clients related to the document when an error is thrown in
 	});
 });
 
-test("destroys the document when onLoadDocument throws", async (t) => {
+test("destroys the document and runs afterUnloadDocument when onLoadDocument throws", async (t) => {
+	const unloaded: string[] = [];
+
 	let loadedDocument: Y.Doc | undefined;
 
 	await new Promise(async (resolve) => {
@@ -403,6 +405,9 @@ test("destroys the document when onLoadDocument throws", async (t) => {
 				loadedDocument = document;
 
 				throw new Error("Something went wrong");
+			},
+			async afterUnloadDocument({ documentName }) {
+				unloaded.push(documentName);
 			},
 		});
 
@@ -414,14 +419,11 @@ test("destroys the document when onLoadDocument throws", async (t) => {
 	});
 
 	t.truthy(loadedDocument, "onLoadDocument never ran");
-
-	// Awareness starts a setInterval in its constructor that is only cleared by
-	// the document's destroy(), so a document that is never destroyed leaves a
-	// live timer behind for every failed load
 	t.true(
 		loadedDocument?.isDestroyed,
 		"the document created for the failed load was never destroyed",
 	);
+	t.deepEqual(unloaded, [loadedDocument?.name]);
 });
 
 test("if a new connection connects while the previous connection still fetches the document, it will just work properly", async (t) => {
