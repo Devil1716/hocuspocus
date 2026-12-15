@@ -398,9 +398,10 @@ test("destroys the document and runs afterUnloadDocument when onLoadDocument thr
 	const unloaded: string[] = [];
 
 	let loadedDocument: Y.Doc | undefined;
+	let server: Awaited<ReturnType<typeof newHocuspocus>>;
 
 	await new Promise(async (resolve) => {
-		const server = await newHocuspocus(t, {
+		server = await newHocuspocus(t, {
 			async onLoadDocument({ document }) {
 				loadedDocument = document;
 
@@ -424,6 +425,7 @@ test("destroys the document and runs afterUnloadDocument when onLoadDocument thr
 		"the document created for the failed load was never destroyed",
 	);
 	t.deepEqual(unloaded, [loadedDocument?.name]);
+	t.is(server!.getDocumentsCount(), 0);
 });
 
 test("if a new connection connects while the previous connection still fetches the document, it will just work properly", async (t) => {
