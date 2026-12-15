@@ -10,6 +10,8 @@ Scale [Hocuspocus](https://github.com/ueberdosis/hocuspocus) horizontally across
 
 You can run several Hocuspocus processes behind a load balancer as long as every instance shares the same Redis-backed extension configuration. Redis keeps document updates and awareness in sync across nodes, and stateless messaging works across the cluster because messages are published through Redis rather than kept in process memory. Use sticky sessions only when your deployment needs them for other reasons; the Redis extension is what gives you a consistent multi-instance setup.
 
+Each node still needs the same persistence hooks (`onStoreDocument` / `onLoadDocument` or another extension) so documents survive process restarts; Redis only synchronizes live collaboration between running instances.
+
 ## Installation
 
 ```bash
