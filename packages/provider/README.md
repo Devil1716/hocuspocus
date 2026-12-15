@@ -81,6 +81,11 @@ const doc2 = new HocuspocusProvider({ websocketProvider: socket, name: "doc-2" }
 
 Call `provider.destroy()` to disconnect a single document. Call `socket.destroy()` to tear down the shared connection.
 
+### Events
+
+- `unsyncedChanges` — fired when local edits are waiting on an applied sync from the server (`hasUnsyncedChanges` tracks the same counter).
+- `updateRefused` — fired when the server declines an update (for example on a read-only connection). Listen for this to stop showing a permanent “saving” state.
+
 ## Documentation
 
 Full configuration, events, and awareness reference: [tiptap.dev/docs/hocuspocus/provider](https://tiptap.dev/docs/hocuspocus/provider/overview).
