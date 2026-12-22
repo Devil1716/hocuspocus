@@ -116,6 +116,55 @@ test('runs every afterUnloadDocument hook when afterLoadDocument throws, even if
   t.deepEqual(unloaded, ['first', 'second'])
 })
 
+test('destroys the document and runs afterUnloadDocument when onLoadDocument throws', async t => {
+  let loadedDocument: Y.Doc | undefined
+  const unloaded: string[] = []
+
+  const server = await newHocuspocus(t, {
+    async onLoadDocument({ document }) {
+      loadedDocument = document
+      throw new Error('refused')
+    },
+    async afterUnloadDocument({ documentName }) {
+      unloaded.push(documentName)
+    },
+  })
+
+  await t.throwsAsync(() => server.openDirectConnection('doc'), { message: 'refused' })
+
+  t.truthy(loadedDocument, 'onLoadDocument never ran')
+  t.true(loadedDocument?.isDestroyed, 'the document of the failed load was not destroyed')
+  t.deepEqual(unloaded, ['doc'])
+  t.is(server.getDocumentsCount(), 0)
+})
+
+test('runs every afterUnloadDocument hook when onLoadDocument throws, even if one of them fails', async t => {
+  const unloaded: string[] = []
+
+  const server = await newHocuspocus(t, {
+    extensions: [
+      {
+        async onLoadDocument() {
+          throw new Error('refused')
+        },
+        async afterUnloadDocument() {
+          unloaded.push('first')
+          throw new Error('cleanup failed')
+        },
+      },
+      {
+        async afterUnloadDocument() {
+          unloaded.push('second')
+        },
+      },
+    ],
+  })
+
+  await t.throwsAsync(() => server.openDirectConnection('doc'), { message: 'refused' })
+
+  t.deepEqual(unloaded, ['first', 'second'])
+})
+
 test('does not store the document of a failed load when an afterLoadDocument hook changed it', async t => {
   let stored = 0
 

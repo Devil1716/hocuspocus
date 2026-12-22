@@ -531,7 +531,7 @@ export class Hocuspocus<Context = any> {
 			// the document is not in `this.documents` yet — `createDocument` only
 			// registers it once this promise resolves — so `unloadDocument` would
 			// bail out before destroying it
-			document.destroy();
+			await this.cleanupFailedLoad(documentName, document);
 			throw e;
 		}
 
@@ -559,26 +559,7 @@ export class Hocuspocus<Context = any> {
 			// that down. This runs while the failed load still holds the
 			// `loadingDocuments` entry, so no other load of this name can have
 			// started yet.
-			// Cleanup is best effort: neither a throwing destroy listener nor a
-			// failing cleanup hook may skip the remaining cleanup or replace the
-			// original load error.
-			// An earlier afterLoadDocument hook may have changed the document and
-			// scheduled onStoreDocument; drop that store so the failed document is
-			// never persisted.
-			this.debouncer.cancel(`onStoreDocument-${documentName}`);
-			try {
-				document.destroy();
-			} catch (error) {
-				console.error(error);
-			}
-			for (const extension of this.configuration.extensions) {
-				if (typeof extension.afterUnloadDocument !== "function") continue;
-				try {
-					await extension.afterUnloadDocument({ instance: this, documentName });
-				} catch (error: any) {
-					console.error("[afterUnloadDocument]", error?.message ?? error);
-				}
-			}
+			await this.cleanupFailedLoad(documentName, document);
 			throw e;
 		}
 
@@ -764,6 +745,31 @@ export class Hocuspocus<Context = any> {
 			});
 
 		return chain;
+	}
+
+	/** A load that failed before the document was registered: destroy it and run unload hooks. */
+	private async cleanupFailedLoad(
+		documentName: string,
+		document: Document,
+	): Promise<void> {
+		// An earlier load hook may have changed the document and scheduled
+		// onStoreDocument; drop that store so the failed document is never persisted.
+		this.debouncer.cancel(`onStoreDocument-${documentName}`);
+		// Cleanup is best effort: neither a throwing destroy listener nor a failing
+		// cleanup hook may skip the remaining cleanup.
+		try {
+			document.destroy();
+		} catch (error) {
+			console.error(error);
+		}
+		for (const extension of this.configuration.extensions) {
+			if (typeof extension.afterUnloadDocument !== "function") continue;
+			try {
+				await extension.afterUnloadDocument({ instance: this, documentName });
+			} catch (error: any) {
+				console.error("[afterUnloadDocument]", error?.message ?? error);
+			}
+		}
 	}
 
 	shouldUnloadDocument(document: Document): boolean {
