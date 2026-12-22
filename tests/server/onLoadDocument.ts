@@ -424,6 +424,26 @@ test("destroys the document when onLoadDocument throws", async (t) => {
 	);
 });
 
+test("runs afterUnloadDocument when onLoadDocument throws via openDirectConnection", async (t) => {
+	const unloaded: string[] = [];
+	let loadedDocument: Y.Doc | undefined;
+
+	const server = await newHocuspocus(t, {
+		async onLoadDocument({ document }) {
+			loadedDocument = document;
+			throw new Error("refused");
+		},
+		async afterUnloadDocument({ documentName }) {
+			unloaded.push(documentName);
+		},
+	});
+
+	await t.throwsAsync(() => server.openDirectConnection("doc"), { message: "refused" });
+
+	t.true(loadedDocument?.isDestroyed);
+	t.deepEqual(unloaded, ["doc"]);
+});
+
 test("if a new connection connects while the previous connection still fetches the document, it will just work properly", async (t) => {
 	t.plan(11);
 
