@@ -190,6 +190,11 @@ export class HocuspocusProvider extends EventEmitter {
 	private flushTimeout: ReturnType<typeof setTimeout> | null = null;
 
 	/**
+	 * Local awareness state saved before bfcache pagehide, restored on pageshow.
+	 */
+	private bfcacheAwarenessState: Record<string, unknown> | null = null;
+
+	/**
 	 * Unique session identifier for this provider instance.
 	 * Used for multiplexing multiple providers with the same document name on a single WebSocket.
 	 */
@@ -273,6 +278,8 @@ export class HocuspocusProvider extends EventEmitter {
 
 	boundPageHide = this.pageHide.bind(this);
 
+	boundPageShow = this.pageShow.bind(this);
+
 	boundOnOpen = this.onOpen.bind(this);
 
 	boundOnClose = this.onClose.bind(this);
@@ -349,6 +356,10 @@ export class HocuspocusProvider extends EventEmitter {
 
 	pageHide() {
 		if (this.awareness) {
+			const localState = this.awareness.getLocalState();
+			if (localState !== null) {
+				this.bfcacheAwarenessState = localState;
+			}
 			removeAwarenessStates(
 				this.awareness,
 				[this.document.clientID],
@@ -361,12 +372,22 @@ export class HocuspocusProvider extends EventEmitter {
 		this.flushPendingUpdates();
 	}
 
+	pageShow(event: PageTransitionEvent) {
+		if (!event.persisted || !this.awareness || !this.bfcacheAwarenessState) {
+			return;
+		}
+
+		this.awareness.setLocalState(this.bfcacheAwarenessState);
+		this.bfcacheAwarenessState = null;
+	}
+
 	registerEventListeners() {
 		if (typeof window === "undefined" || !("addEventListener" in window)) {
 			return;
 		}
 
 		window.addEventListener("pagehide", this.boundPageHide);
+		window.addEventListener("pageshow", this.boundPageShow);
 	}
 
 	sendStateless(payload: string) {
@@ -687,6 +708,7 @@ export class HocuspocusProvider extends EventEmitter {
 		}
 
 		window.removeEventListener("pagehide", this.boundPageHide);
+		window.removeEventListener("pageshow", this.boundPageShow);
 	}
 
 	detach() {
