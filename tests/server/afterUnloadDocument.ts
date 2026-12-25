@@ -46,32 +46,25 @@ test('executes the afterUnloadDocument callback when all clients disconnect afte
   })
 })
 
-test('does not execute the afterUnloadDocument callback when document fails to load', async t => {
-  await new Promise(async (resolve, reject) => {
-    const server = await newHocuspocus(t)
+test('runs afterUnloadDocument when onLoadDocument throws', async t => {
+  const unloaded: string[] = []
 
-    class CustomExtension {
-      async onLoadDocument() {
-        throw new Error('oops!')
-      }
-
-      async afterUnloadDocument() {
-        t.fail()
-        reject('should not be called')
-      }
-    }
-
-    server.configure({
-      extensions: [
-        new CustomExtension(),
-      ],
-    })
-
-    newHocuspocusProvider(t, server)
-
-    setTimeout(() => {
-      t.pass()
-      resolve('done')
-    }, 500)
+  const server = await newHocuspocus(t, {
+    async onLoadDocument() {
+      throw new Error('oops!')
+    },
+    async afterUnloadDocument({ documentName }) {
+      unloaded.push(documentName)
+    },
   })
+
+  await new Promise(async (resolve) => {
+    newHocuspocusProvider(t, server, {
+      onAuthenticationFailed() {
+        resolve('done')
+      },
+    })
+  })
+
+  t.true(unloaded.length > 0)
 })

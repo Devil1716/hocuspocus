@@ -471,10 +471,7 @@ export class Hocuspocus<Context = any> {
 			);
 		} catch (e) {
 			this.closeConnections(documentName);
-			// the document is not in `this.documents` yet — `createDocument` only
-			// registers it once this promise resolves — so `unloadDocument` would
-			// bail out before destroying it
-			document.destroy();
+			await this.cleanupFailedLoad(document, documentName);
 			throw e;
 		}
 
@@ -496,32 +493,7 @@ export class Hocuspocus<Context = any> {
 		try {
 			await this.hooks("afterLoadDocument", hookPayload);
 		} catch (e) {
-			// As above, the document is not registered yet, so destroy it here.
-			// Earlier afterLoadDocument hooks may already have set things up for
-			// it (the redis extension subscribes there), so let extensions tear
-			// that down. This runs while the failed load still holds the
-			// `loadingDocuments` entry, so no other load of this name can have
-			// started yet.
-			// Cleanup is best effort: neither a throwing destroy listener nor a
-			// failing cleanup hook may skip the remaining cleanup or replace the
-			// original load error.
-			// An earlier afterLoadDocument hook may have changed the document and
-			// scheduled onStoreDocument; drop that store so the failed document is
-			// never persisted.
-			this.debouncer.cancel(`onStoreDocument-${documentName}`);
-			try {
-				document.destroy();
-			} catch (error) {
-				console.error(error);
-			}
-			for (const extension of this.configuration.extensions) {
-				if (typeof extension.afterUnloadDocument !== "function") continue;
-				try {
-					await extension.afterUnloadDocument({ instance: this, documentName });
-				} catch (error: any) {
-					console.error("[afterUnloadDocument]", error?.message ?? error);
-				}
-			}
+			await this.cleanupFailedLoad(document, documentName);
 			throw e;
 		}
 
@@ -656,6 +628,40 @@ export class Hocuspocus<Context = any> {
 			immediately ? 0 : this.configuration.debounce,
 			this.configuration.maxDebounce,
 		);
+	}
+
+	/**
+	 * Tear down a document whose load failed before it was registered in
+	 * `documents`, and run afterUnloadDocument hooks so extensions can undo
+	 * any work done in onLoadDocument / afterLoadDocument.
+	 */
+	private async cleanupFailedLoad(
+		document: Document,
+		documentName: string,
+	): Promise<void> {
+		// The document is not in `this.documents` yet, so `unloadDocument` would
+		// bail out before destroying it. This runs while the failed load still
+		// holds the `loadingDocuments` entry, so no other load of this name can
+		// have started yet.
+		// Cleanup is best effort: neither a throwing destroy listener nor a
+		// failing cleanup hook may skip the remaining cleanup or replace the
+		// original load error.
+		// An afterLoadDocument hook may have changed the document and scheduled
+		// onStoreDocument; drop that store so the failed document is never persisted.
+		this.debouncer.cancel(`onStoreDocument-${documentName}`);
+		try {
+			document.destroy();
+		} catch (error) {
+			console.error(error);
+		}
+		for (const extension of this.configuration.extensions) {
+			if (typeof extension.afterUnloadDocument !== "function") continue;
+			try {
+				await extension.afterUnloadDocument({ instance: this, documentName });
+			} catch (error: any) {
+				console.error("[afterUnloadDocument]", error?.message ?? error);
+			}
+		}
 	}
 
 	/**
