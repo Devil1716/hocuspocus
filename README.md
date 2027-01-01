@@ -13,18 +13,18 @@ A plug & play collaboration backend based on [Y.js](https://github.com/yjs/yjs).
 [![Sponsor](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub)](https://github.com/sponsors/ueberdosis)
 
 ## Documentation
-The full documentation is a available on [hocuspocus.dev/introduction](https://tiptap.dev/docs/hocuspocus/introduction).
+The full documentation is available on [hocuspocus.dev/introduction](https://tiptap.dev/docs/hocuspocus/introduction).
 
 ## Cloud Hosting
 
-You want to use Hocuspocus, but don't want to care about hosting? Check our [Cloud Offering: Tiptap Collab](https://tiptap.dev/collab)
+You want to use Hocuspocus, but don't want to care about hosting? Check out our [Cloud Offering: Tiptap Collab](https://tiptap.dev/collab)
 
 
 ## Feedback
 Send all your questions, feedback and bug reports to [humans@tiptap.dev](mailto:humans@tiptap.dev) or [create an issue](https://github.com/ueberdosis/hocuspocus/issues/new/choose) here.
 
 ## Usage
-The following example is a example setup you need to start a WebSocket server. By default, it’s listening on [http://127.0.0.1](http://127.0.0.1) (or prefixed with the WebSocket protocol on ws://127.0.0.1):
+The following example is an example setup you need to start a WebSocket server. By default, it’s listening on [http://127.0.0.1](http://127.0.0.1) (or prefixed with the WebSocket protocol on ws://127.0.0.1):
 
 ```js
 import { Server } from '@hocuspocus/server'
